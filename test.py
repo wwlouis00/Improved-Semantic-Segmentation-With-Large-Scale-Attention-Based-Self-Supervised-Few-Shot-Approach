@@ -40,9 +40,10 @@ def test(model, dataloader, nshot):
     miou = 0.0
     # Freeze randomness during testing for reproducibility
     utils.fix_randseed(0)
-    average_meter = AverageMeter(dataloader.dataset)
+    device = next(model.parameters()).device
+    average_meter = AverageMeter(dataloader.dataset, device=device)
     for idx, batch in enumerate(dataloader):
-        batch = utils.to_cuda(batch)
+        batch = utils.to_device(batch, device)
         pred_mask = model.module.predict_mask_nshot(batch, nshot=nshot)
 
         miou += compute_miou(pred_mask, batch['query_mask'])
@@ -100,6 +101,8 @@ if __name__ == '__main__':
     parser.add_argument('--fold', type=int, default=0, choices=[0, 1, 2, 3])
     parser.add_argument('--nshot', type=int, default=5)
     parser.add_argument('--backbone', type=str, default='resnet50')
+    parser.add_argument('--img_size', type=int, default=400)
+    parser.add_argument('--device', choices=['auto', 'cpu', 'cuda'], default='auto')
     parser.add_argument('--visualize', default=False, action='store_true')
     parser.add_argument('--use_original_imgsize', action='store_true')
     args = parser.parse_args()
@@ -111,7 +114,7 @@ if __name__ == '__main__':
     Logger.log_params(model)
 
     # Device setup
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    device = utils.resolve_device(args.device)
     Logger.info('# available GPUs: %d' % torch.cuda.device_count())
     model = nn.DataParallel(model)
     model.to(device)
@@ -126,7 +129,7 @@ if __name__ == '__main__':
     Visualizer.initialize(args.visualize)
 
     # Dataset initialization
-    FSSDataset.initialize(img_size=400, datapath=args.datapath, use_original_imgsize=args.use_original_imgsize)
+    FSSDataset.initialize(img_size=args.img_size, datapath=args.datapath, use_original_imgsize=args.use_original_imgsize)
     dataloader_test = FSSDataset.build_dataloader(args.benchmark, args.bsz, args.nworker, args.fold, 'test', args.nshot)
 
 

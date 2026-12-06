@@ -27,25 +27,6 @@ class fewshotnet(nn.Module):
         self.backbone.eval()
         self.cross_entropy_loss = nn.CrossEntropyLoss()
         self.decoder = LKA_decoder()
-        #----------------------------------------------------------------------------------------------
-        #Resnet101
-        # self.backbone = resnet.resnet101(pretrained=True)
-        # self.feat_ids = list[3,7,13,16]
-        # self.extract_feats = extract_feat_res
-        # nbottlenecks = [3, 4, 6, 3]
-        # self.bottleneck_ids = reduce(add, list(map(lambda x: list(range(x)), nbottlenecks)))
-        # self.lids = reduce(add, [[i + 1] * x for i, x in enumerate(nbottlenecks)])
-        # self.stack_ids = torch.tensor(self.lids).bincount().__reversed__().cumsum(dim=0)[:3]
-        # self.backbone.eval()
-        # self.cross_entropy_loss = nn.CrossEntropyLoss()
-        # self.decoder = LKA_decoder()
-        #----------------------------------------------------------------------------------------------
-        self.bottleneck_ids = reduce(add, list(map(lambda x: list(range(x)), nbottlenecks)))
-        self.lids = reduce(add, [[i + 1] * x for i, x in enumerate(nbottlenecks)])
-        self.stack_ids = torch.tensor(self.lids).bincount().__reversed__().cumsum(dim=0)[:3]
-        self.backbone.eval()
-        self.cross_entropy_loss = nn.CrossEntropyLoss()
-        self.decoder = LKA_decoder()
 
     def forward(self, query_img, support_img, support_mask):
         with torch.no_grad():

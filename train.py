@@ -19,12 +19,13 @@ def train(epoch, model, dataloader, optimizer, training):
     # Force randomness during training / freeze randomness during testing
     utils.fix_randseed(None) if training else utils.fix_randseed(0)
     model.module.train_mode() if training else model.module.eval()
-    average_meter = AverageMeter(dataloader.dataset)
+    device = next(model.parameters()).device
+    average_meter = AverageMeter(dataloader.dataset, device=device)
 
     for idx, batch in enumerate(dataloader):
 
         # 1. Hypercorrelation Squeeze Networks forward pass
-        batch = utils.to_cuda(batch)
+        batch = utils.to_device(batch, device)
         logit_mask = model(batch['query_img'], batch['support_imgs'].squeeze(1), batch['support_masks'].squeeze(1))
         pred_mask = logit_mask.argmax(dim=1)
 
@@ -60,7 +61,8 @@ if __name__ == '__main__':
     parser.add_argument('--nworker', type=int, default=8)
     parser.add_argument('--fold', type=int, default=3, choices=[0, 1, 2, 3])
     parser.add_argument('--backbone', type=str, default='resnet50')
-    # parser.add_argument('--img_size', type=int, default=400)  # 添加這一行設置 img_size
+    parser.add_argument('--img_size', type=int, default=400)
+    parser.add_argument('--device', choices=['auto', 'cpu', 'cuda'], default='auto')
     args = parser.parse_args()
     Logger.initialize(args, training=True)
 
@@ -69,7 +71,7 @@ if __name__ == '__main__':
     Logger.log_params(model)
 
     # Device setup
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    device = utils.resolve_device(args.device)
     Logger.info('# available GPUs: %d' % torch.cuda.device_count())
     model = nn.DataParallel(model)
     model.to(device)
@@ -80,7 +82,7 @@ if __name__ == '__main__':
 
     # Dataset initialization
     # 無資料擴增
-    FSSDataset.initialize(img_size=400, datapath=args.datapath, use_original_imgsize=False)
+    FSSDataset.initialize(img_size=args.img_size, datapath=args.datapath, use_original_imgsize=False)
     dataloader_trn = FSSDataset.build_dataloader(args.benchmark, args.bsz, args.nworker, args.fold, 'trn')
     dataloader_val = FSSDataset.build_dataloader(args.benchmark, args.bsz, args.nworker, args.fold, 'val')
     

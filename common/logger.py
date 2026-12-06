@@ -9,10 +9,10 @@ import torch
 
 class AverageMeter:
     r""" Stores loss, evaluation results """
-    def __init__(self, dataset):
+    def __init__(self, dataset, device=None):
         self.benchmark = dataset.benchmark
-        self.class_ids_interest = dataset.class_ids
-        self.class_ids_interest = torch.tensor(self.class_ids_interest).cuda()
+        self.device = torch.device(device or ('cuda' if torch.cuda.is_available() else 'cpu'))
+        self.class_ids_interest = torch.tensor(dataset.class_ids, device=self.device)
 
         if self.benchmark == 'pascal':
             self.nclass = 20
@@ -22,8 +22,8 @@ class AverageMeter:
             self.nclass = 1000
         elif self.benchmark == 'ph2':
             self.nclass = 1
-        self.intersection_buf = torch.zeros([2, self.nclass]).float().cuda()
-        self.union_buf = torch.zeros([2, self.nclass]).float().cuda()
+        self.intersection_buf = torch.zeros([2, self.nclass], device=self.device)
+        self.union_buf = torch.zeros([2, self.nclass], device=self.device)
         self.ones = torch.ones_like(self.union_buf)
         self.loss_buf = []
 
